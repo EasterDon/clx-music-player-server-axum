@@ -19,7 +19,7 @@ async fn get_song_notation(song_id: web::Path<u32>, query: web::Data<DbService>)
 }
 
 pub fn config(conf: &mut web::ServiceConfig) {
-    let scope = web::scope("/songs")
+    let scope = web::scope("/v2/songs")
         .service(get_songs)
         .service(get_song_notation);
 
