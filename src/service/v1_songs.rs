@@ -2,7 +2,7 @@ use super::DbService;
 use serde::{Deserialize, Serialize};
 
 // 歌曲模型
-#[derive(Debug, Serialize)]
+#[derive(Serialize)]
 pub struct V1Song {
     id: u32,
     name: String,
@@ -11,13 +11,13 @@ pub struct V1Song {
     mp3_url: String,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum V1NotationElement {
     Number(u32),
     Text(String),
 }
-#[derive(Debug, Serialize)]
+#[derive(Serialize)]
 pub struct V1NotationFromSql {
     notation: Vec<u8>,
     // notation: Vec<NotationElement>,

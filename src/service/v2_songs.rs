@@ -3,14 +3,14 @@ use serde::{Deserialize, Serialize};
 use serde_json::from_str;
 
 // 歌曲模型
-#[derive(Debug, Serialize)]
+#[derive(Serialize)]
 pub struct V2Song {
     pub id: u32,
     pub name: String,
     pub author: String,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum V2NotationElement {
     Number(u32),
