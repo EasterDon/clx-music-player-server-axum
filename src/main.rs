@@ -24,6 +24,8 @@ async fn main() -> std::io::Result<()> {
         App::new()
             .app_data(db_service.clone())
             .service(hello)
+            // 软件数据接口
+            .configure(routes::app::config)
             // 初版 api 兼容留存
             .configure(routes::v1_songs::config)
             // v2 api

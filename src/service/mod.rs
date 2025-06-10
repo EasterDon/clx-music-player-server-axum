@@ -1,3 +1,4 @@
+mod app;
 mod v1_songs;
 mod v2_songs;
 
