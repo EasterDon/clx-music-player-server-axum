@@ -33,6 +33,9 @@ impl DbService {
     pub async fn v1_get_songs(&self) -> Result<Vec<V1Song>, sqlx::Error> {
         sqlx::query_as!(
             V1Song,
+            // cover_url 和 mp3_url 实际上没用处
+            // 但因为客户端代码丢失了一次，忘了客户端有没有用到它
+            // 就留着罢 _(:3」∠)_
             "SELECT id,name,author,'' as cover_url,'' as mp3_url FROM songs"
         )
         .fetch_all(&self.pool)

@@ -1,3 +1,5 @@
+use std::io::Read;
+
 use super::DbService;
 use serde::{Deserialize, Serialize};
 use serde_json::from_str;
@@ -50,5 +52,15 @@ impl DbService {
             Err(_) => vec![],
         };
         Ok(notation)
+    }
+
+    pub async fn v2_get_song_lyrics(&self, song_id: u32) -> Result<String, std::io::Error> {
+        let path = format!("public/songs/{}/music.lrc", song_id);
+        let path = std::path::Path::new(&path);
+        let mut lyrics_file = std::fs::File::open(&path)?;
+        let mut content = String::new();
+        lyrics_file.read_to_string(&mut content)?;
+
+        Ok(content)
     }
 }
