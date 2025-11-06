@@ -1,3 +1,4 @@
 pub mod app;
-pub mod v1_songs;
-pub mod v2_songs;
+pub mod v1;
+pub mod v2;
+pub mod v3;

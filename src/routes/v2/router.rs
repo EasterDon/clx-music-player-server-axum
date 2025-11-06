@@ -1,27 +1,27 @@
-use crate::service::DbService;
+use crate::service::{PgQuery, v2::DbService};
 use actix_web::{HttpResponse, Responder, get, web};
 
 #[get("")]
-async fn get_songs(query: web::Data<DbService>) -> impl Responder {
-    match query.v2_get_songs().await {
+async fn get_songs(pg_query: web::Data<PgQuery>) -> impl Responder {
+    match DbService::get_music_list(pg_query.get_ref()).await {
         Ok(songs) => HttpResponse::Ok().json(songs),
         Err(_) => HttpResponse::NotFound().finish(),
     }
 }
 
 #[get("/{song_id}/notation")]
-async fn get_song_notation(song_id: web::Path<u32>, query: web::Data<DbService>) -> impl Responder {
+async fn get_song_notation(song_id: web::Path<i32>, pg_query: web::Data<PgQuery>) -> impl Responder {
     let song_id = song_id.into_inner();
-    match query.v2_get_song_notation(song_id).await {
+    match DbService::get_notes(pg_query.get_ref(), song_id).await {
         Ok(notation) => HttpResponse::Ok().json(notation),
         Err(_) => HttpResponse::NotFound().finish(),
     }
 }
 
 #[get("/{song_id}/lyrics")]
-async fn get_song_lyrics(song_id: web::Path<u32>, query: web::Data<DbService>) -> impl Responder {
+async fn get_song_lyrics(song_id: web::Path<u32>) -> impl Responder {
     let song_id = song_id.into_inner();
-    match query.v2_get_song_lyrics(song_id).await {
+    match DbService::get_lyrics(song_id).await {
         Ok(lyrics) => HttpResponse::Ok()
             .content_type("text/plain; charset=utf-8")
             .body(lyrics),
