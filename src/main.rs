@@ -8,7 +8,6 @@ use sqlx::postgres::PgPoolOptions;
 
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
-    env_logger::init();
     dotenv().ok();
 
     let port = std::env::var("port")
