@@ -55,6 +55,8 @@ CREATE TABLE app (
 );
 ```
 
+> 💡 完整的建库脚本示例见根目录 [`clx_music_example.sql`](./clx_music_example.sql)。
+
 ## 环境设置
 
 1. [安装 Rust](https://www.rust-lang.org/zh-CN/tools/install/)
