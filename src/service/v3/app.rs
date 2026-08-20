@@ -10,6 +10,7 @@ pub struct AppInfo {
     app_version: String,
     app_download_link: String,
     app_version_description: String,
+    android_version: String,
 }
 
 impl DbService {

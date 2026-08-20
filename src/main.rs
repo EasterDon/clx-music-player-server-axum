@@ -10,7 +10,7 @@ use sqlx::postgres::PgPoolOptions;
 async fn main() -> std::io::Result<()> {
     dotenv().ok();
 
-    let port = std::env::var("port")
+    let port = std::env::var("PORT")
         .expect("请在.env文件中设置端口号")
         .parse::<u16>()
         .expect("请取保.env文件中的port为合法端口号");
