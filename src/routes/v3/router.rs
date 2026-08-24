@@ -43,23 +43,13 @@ async fn get_lyrics(music_id: web::Path<u32>) -> impl Responder {
     }
 }
 
-#[get("/app")]
-async fn get_app_information(pg_query: web::Data<PgQuery>) -> impl Responder {
-    match DbService::get_app_information(pg_query.get_ref()).await {
-        Ok(app_info) => HttpResponse::Ok().json(ApiResponse {
-            data: app_info,
-            message: "获取软件信息成功".to_string(),
-        }),
-        Err(_) => HttpResponse::NotFound().finish(),
-    }
-}
-
 pub fn config(conf: &mut web::ServiceConfig) {
-    let scope = web::scope("/v3/music")
+    let music_scope = web::scope("/v3/music")
         .service(get_music_list)
         .service(get_notes)
-        .service(get_lyrics)
-        .service(get_app_information);
+        .service(get_lyrics);
+    conf.service(music_scope);
 
-    conf.service(scope);
+    let app_scope = web::scope("/v3/app").configure(super::app::config);
+    conf.service(app_scope);
 }
