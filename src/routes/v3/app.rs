@@ -1,5 +1,10 @@
-use crate::service::{PgQuery, v3::DbService};
-use actix_web::{HttpResponse, Responder, get, web};
+use crate::service::{AppState, v3::DbService};
+use axum::{
+    Json, Router,
+    extract::State,
+    http::StatusCode,
+    routing::get,
+};
 use serde::Serialize;
 
 #[derive(Serialize)]
@@ -8,17 +13,18 @@ struct ApiResponse<T> {
     message: String,
 }
 
-#[get("")]
-async fn get_app_information(pg_query: web::Data<PgQuery>) -> impl Responder {
-    match DbService::get_app_information(pg_query.get_ref()).await {
-        Ok(app_info) => HttpResponse::Ok().json(ApiResponse {
-            data: app_info,
-            message: "获取软件信息成功".to_string(),
-        }),
-        Err(_) => HttpResponse::NotFound().finish(),
-    }
+async fn get_app_information(
+    State(state): State<AppState>,
+) -> Result<Json<ApiResponse<crate::service::v3::AppInfo>>, StatusCode> {
+    let app_info = DbService::get_app_information(&state)
+        .await
+        .map_err(|_| StatusCode::NOT_FOUND)?;
+    Ok(Json(ApiResponse {
+        data: app_info,
+        message: "获取软件信息成功".to_string(),
+    }))
 }
 
-pub fn config(conf: &mut web::ServiceConfig) {
-    conf.service(get_app_information);
+pub fn router() -> Router<AppState> {
+    Router::new().route("/v3/app", get(get_app_information))
 }

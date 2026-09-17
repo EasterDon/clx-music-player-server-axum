@@ -1,5 +1,10 @@
-use crate::service::{PgQuery, v3::DbService};
-use actix_web::{HttpResponse, Responder, get, web};
+use crate::service::{AppState, v3::DbService};
+use axum::{
+    Json, Router,
+    extract::{Path, State},
+    http::StatusCode,
+    routing::get,
+};
 use serde::Serialize;
 
 #[derive(Serialize)]
@@ -8,48 +13,47 @@ struct ApiResponse<T> {
     message: String,
 }
 
-#[get("")]
-async fn get_music_list(pg_query: web::Data<PgQuery>) -> impl Responder {
-    match DbService::get_music_list(pg_query.get_ref()).await {
-        Ok(songs) => HttpResponse::Ok().json(ApiResponse {
-            data: songs,
-            message: "歌曲列表获取成功".to_string(),
-        }),
-        Err(_) => HttpResponse::NotFound().finish(),
-    }
+async fn get_music_list(
+    State(state): State<AppState>,
+) -> Result<Json<ApiResponse<Vec<crate::service::v3::Music>>>, StatusCode> {
+    let songs = DbService::get_music_list(&state)
+        .await
+        .map_err(|_| StatusCode::NOT_FOUND)?;
+    Ok(Json(ApiResponse {
+        data: songs,
+        message: "获取音乐列表成功".to_string(),
+    }))
 }
 
-#[get("/{music_id}/notation")]
-async fn get_notes(music_id: web::Path<i32>, pg_query: web::Data<PgQuery>) -> impl Responder {
-    let music_id = music_id.into_inner();
-    match DbService::get_notes(pg_query.get_ref(), music_id).await {
-        Ok(notes) => HttpResponse::Ok().json(ApiResponse {
-            data: notes,
-            message: "字母谱获取成功".to_string(),
-        }),
-        Err(_) => HttpResponse::NotFound().finish(),
-    }
+async fn get_notes(
+    Path(music_id): Path<i32>,
+    State(state): State<AppState>,
+) -> Result<Json<ApiResponse<Vec<crate::service::v3::Note>>>, StatusCode> {
+    let notes = DbService::get_notes(&state, music_id)
+        .await
+        .map_err(|_| StatusCode::NOT_FOUND)?;
+    Ok(Json(ApiResponse {
+        data: notes,
+        message: "获取字母谱成功".to_string(),
+    }))
 }
 
-#[get("/{music_id}/lyrics")]
-async fn get_lyrics(music_id: web::Path<u32>) -> impl Responder {
-    let music_id = music_id.into_inner();
-    match DbService::get_lyrics(music_id).await {
-        Ok(lyrics) => HttpResponse::Ok().json(ApiResponse {
-            data: lyrics,
-            message: "歌词获取成功".to_string(),
-        }),
-        Err(_) => HttpResponse::NotFound().finish(),
-    }
+async fn get_lyrics(
+    Path(music_id): Path<u32>,
+) -> Result<Json<ApiResponse<String>>, StatusCode> {
+    let lyrics = DbService::get_lyrics(music_id)
+        .await
+        .map_err(|_| StatusCode::NOT_FOUND)?;
+    Ok(Json(ApiResponse {
+        data: lyrics,
+        message: "获取歌词成功".to_string(),
+    }))
 }
 
-pub fn config(conf: &mut web::ServiceConfig) {
-    let music_scope = web::scope("/v3/music")
-        .service(get_music_list)
-        .service(get_notes)
-        .service(get_lyrics);
-    conf.service(music_scope);
-
-    let app_scope = web::scope("/v3/app").configure(super::app::config);
-    conf.service(app_scope);
+pub fn router() -> Router<AppState> {
+    Router::new()
+        .route("/v3/music", get(get_music_list))
+        .route("/v3/music/{music_id}/notation", get(get_notes))
+        .route("/v3/music/{music_id}/lyrics", get(get_lyrics))
+        .merge(super::app::router())
 }

@@ -15,9 +15,8 @@ pub struct AppInfo {
 
 impl DbService {
     pub async fn get_app_information(pg_query: &PgQuery) -> Result<AppInfo, sqlx::Error> {
-        let app_info = sqlx::query_as!(AppInfo, "SELECT * FROM app ORDER BY id DESC LIMIT 1")
+        sqlx::query_as!(AppInfo, "SELECT * FROM app ORDER BY id DESC LIMIT 1")
             .fetch_one(&pg_query.pool)
-            .await?;
-        Ok(app_info)
+            .await
     }
 }

@@ -1,5 +1,10 @@
-use crate::service::PgQuery;
-use actix_web::{HttpResponse, Responder, get, web};
+use crate::service::AppState;
+use axum::{
+    Json, Router,
+    extract::State,
+    http::StatusCode,
+    routing::get,
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize)]
@@ -13,23 +18,20 @@ struct AppInfo {
 }
 
 impl AppInfo {
-    pub async fn get_app_information(pg_query: &PgQuery) -> Result<AppInfo, sqlx::Error> {
-        let app_info = sqlx::query_as!(AppInfo, "SELECT * FROM app ORDER BY id DESC LIMIT 1")
-            .fetch_one(&pg_query.pool)
-            .await?;
-        Ok(app_info)
+    pub async fn get_app_information(state: &AppState) -> Result<AppInfo, sqlx::Error> {
+        sqlx::query_as!(AppInfo, "SELECT * FROM app ORDER BY id DESC LIMIT 1")
+            .fetch_one(&state.pool)
+            .await
     }
 }
 
-#[get("")]
-async fn get_app_info(pg_query: web::Data<PgQuery>) -> impl Responder {
-    match AppInfo::get_app_information(pg_query.get_ref()).await {
-        Ok(songs) => HttpResponse::Ok().json(songs),
-        Err(_) => HttpResponse::NotFound().finish(),
-    }
+async fn get_app_info(State(state): State<AppState>) -> Result<Json<AppInfo>, StatusCode> {
+    AppInfo::get_app_information(&state)
+        .await
+        .map(Json)
+        .map_err(|_| StatusCode::NOT_FOUND)
 }
 
-pub fn config(conf: &mut web::ServiceConfig) {
-    let scope = web::scope("/app").service(get_app_info);
-    conf.service(scope);
+pub fn router() -> Router<AppState> {
+    Router::new().route("/app", get(get_app_info))
 }

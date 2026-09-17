@@ -67,8 +67,8 @@ CREATE TABLE app (
 
 ```bash
 # 克隆项目
-git clone https://github.com/EasterDon/clx-music-player-server-actix-web.git
-cd clx-music-player-server-actix-web-master
+git clone <your-repo-url>
+cd clx-music-player-server-axum
 
 # 配置环境变量
 nano .env
@@ -88,7 +88,7 @@ cargo run
 
 - 📚 [Rust 语言圣经](https://course.rs/)
 - 🗃️ [SQLx 文档](https://docs.rs/sqlx)
-- 🌐 [Actix Web 指南](https://actix.rs/docs/)
+- 🌐 [Axum 指南](https://docs.rs/axum)
 
 ## 联系开发者
 

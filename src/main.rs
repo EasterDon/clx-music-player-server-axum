@@ -1,46 +1,55 @@
-mod routes;
-mod service;
+use clx_music_player_server::{connect_db, create_app};
+use dotenvy::dotenv;
+use tokio::net::TcpListener;
 
-use actix_web::{App, HttpServer, web::Data};
-use dotenv::dotenv;
-use service::PgQuery;
-use sqlx::postgres::PgPoolOptions;
-
-#[actix_web::main]
-async fn main() -> std::io::Result<()> {
+#[tokio::main]
+async fn main() {
     dotenv().ok();
 
     let port = std::env::var("PORT")
         .expect("请在.env文件中设置端口号")
         .parse::<u16>()
-        .expect("请取保.env文件中的port为合法端口号");
-    let psql_options = std::env::var("DATABASE_URL").expect("请在.env文件中设置数据库地址");
-    let pool = PgPoolOptions::new()
-        .max_connections(10)
-        .connect(&psql_options)
-        .await
-        .expect("数据库线程池创建出错");
+        .expect("请确保.env文件中的PORT为合法端口号");
+    let database_url = std::env::var("DATABASE_URL").expect("请在.env文件中设置数据库地址");
 
-    let pool = PgQuery::new(pool);
-    HttpServer::new(move || {
-        App::new()
-            .app_data(Data::new(pool.clone()))
-            // 初版软件数据接口
-            .configure(routes::app::config)
-            // 初版 api 兼容留存
-            .configure(routes::v1::router::config)
-            // v2 api
-            .configure(routes::v2::router::config)
-            // v3 api
-            .configure(routes::v3::router::config)
-            // 静态资源文件
-            .service(
-                actix_files::Files::new("/", "./public")
-                    .index_file("index.html")
-                    .prefer_utf8(true),
-            )
-    })
-    .bind(("127.0.0.1", port))?
-    .run()
-    .await
+    let state = connect_db(&database_url)
+        .await
+        .expect("数据库连接池创建失败");
+
+    let app = create_app(state);
+
+    let listener = TcpListener::bind(("127.0.0.1", port))
+        .await
+        .unwrap_or_else(|e| panic!("绑定 127.0.0.1:{port} 失败: {e}"));
+
+    println!("listening on http://127.0.0.1:{port}");
+
+    axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown_signal())
+        .await
+        .expect("服务运行失败");
+}
+
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        tokio::signal::ctrl_c()
+            .await
+            .expect("failed to install Ctrl+C handler");
+    };
+
+    #[cfg(unix)]
+    let terminate = async {
+        tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+            .expect("failed to install signal handler")
+            .recv()
+            .await;
+    };
+
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+
+    tokio::select! {
+        _ = ctrl_c => {},
+        _ = terminate => {},
+    }
 }
