@@ -1,10 +1,6 @@
+use crate::error::AppError;
 use crate::service::AppState;
-use axum::{
-    Json, Router,
-    extract::State,
-    http::StatusCode,
-    routing::get,
-};
+use axum::{Json, Router, extract::State, routing::get};
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize)]
@@ -18,18 +14,17 @@ struct AppInfo {
 }
 
 impl AppInfo {
-    pub async fn get_app_information(state: &AppState) -> Result<AppInfo, sqlx::Error> {
-        sqlx::query_as!(AppInfo, "SELECT * FROM app ORDER BY id DESC LIMIT 1")
-            .fetch_one(&state.pool)
-            .await
+    pub async fn get_app_information(state: &AppState) -> Result<AppInfo, AppError> {
+        Ok(
+            sqlx::query_as!(AppInfo, "SELECT * FROM app ORDER BY id DESC LIMIT 1")
+                .fetch_one(&state.pool)
+                .await?,
+        )
     }
 }
 
-async fn get_app_info(State(state): State<AppState>) -> Result<Json<AppInfo>, StatusCode> {
-    AppInfo::get_app_information(&state)
-        .await
-        .map(Json)
-        .map_err(|_| StatusCode::NOT_FOUND)
+async fn get_app_info(State(state): State<AppState>) -> Result<Json<AppInfo>, AppError> {
+    Ok(Json(AppInfo::get_app_information(&state).await?))
 }
 
 pub fn router() -> Router<AppState> {

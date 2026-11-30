@@ -1,4 +1,5 @@
 use super::DbService;
+use crate::error::AppError;
 use crate::service::PgQuery;
 use serde::Serialize;
 
@@ -13,16 +14,16 @@ pub struct Music {
 }
 
 impl DbService {
-    pub async fn get_music_list(pg_query: &PgQuery) -> Result<Vec<Music>, sqlx::Error> {
-        sqlx::query_as!(
+    pub async fn get_music_list(pg_query: &PgQuery) -> Result<Vec<Music>, AppError> {
+        Ok(sqlx::query_as!(
             Music,
             "SELECT id,name,author,'' as mp3_url,'' as cover_url FROM music"
         )
         .fetch_all(&pg_query.pool)
-        .await
+        .await?)
     }
 
-    pub async fn get_notes(pg_query: &PgQuery, music_id: i32) -> Result<String, sqlx::Error> {
+    pub async fn get_notes(pg_query: &PgQuery, music_id: i32) -> Result<String, AppError> {
         let (notes_json_string,): (String,) = sqlx::query_as(
             "SELECT notes::text FROM notation WHERE id = $1", // ::text 转换
         )

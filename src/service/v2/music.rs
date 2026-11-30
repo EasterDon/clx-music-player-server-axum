@@ -1,4 +1,5 @@
 use super::DbService;
+use crate::error::AppError;
 use crate::service::PgQuery;
 use serde::{Deserialize, Serialize};
 
@@ -22,36 +23,25 @@ pub struct SqlNotes {
     notes: serde_json::Value,
 }
 
-#[derive(Debug)]
-pub enum NotesError {
-    NotFound,
-    Internal,
-    BadRequest,
-}
-
 impl DbService {
     // 查询歌曲
-    pub async fn get_music_list(pg_query: &PgQuery) -> Result<Vec<Music>, sqlx::Error> {
-        sqlx::query_as!(Music, "SELECT * FROM music")
+    pub async fn get_music_list(pg_query: &PgQuery) -> Result<Vec<Music>, AppError> {
+        Ok(sqlx::query_as!(Music, "SELECT * FROM music")
             .fetch_all(&pg_query.pool)
-            .await
+            .await?)
     }
 
-    pub async fn get_notes(pg_query: &PgQuery, song_id: i32) -> Result<Vec<Note>, NotesError> {
+    pub async fn get_notes(pg_query: &PgQuery, song_id: i32) -> Result<Vec<Note>, AppError> {
         let result = sqlx::query_as!(SqlNotes, "SELECT notes FROM notation WHERE id = $1", song_id)
             .fetch_one(&pg_query.pool)
-            .await
-            .map_err(|e| match e {
-                sqlx::Error::RowNotFound => NotesError::NotFound,
-                _ => NotesError::Internal,
-            })?;
+            .await?;
         let notes: Vec<Note> =
-            serde_json::from_value(result.notes).map_err(|_| NotesError::BadRequest)?;
+            serde_json::from_value(result.notes).map_err(|_| AppError::Internal)?;
         Ok(notes)
     }
 
-    pub async fn get_lyrics(song_id: u32) -> Result<String, std::io::Error> {
+    pub async fn get_lyrics(song_id: u32) -> Result<String, AppError> {
         let path = format!("public/songs/{song_id}/music.lrc");
-        tokio::fs::read_to_string(path).await
+        Ok(tokio::fs::read_to_string(path).await?)
     }
 }
