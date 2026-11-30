@@ -1,20 +1,30 @@
-pub mod v1;
-pub mod v2;
-pub mod v3;
+mod app;
+mod music;
+
+pub use app::AppInfo;
+pub use music::{Music, Note};
 
 use sqlx::postgres::PgPool;
+use std::path::PathBuf;
 
 /// 应用共享状态。`PgPool` 内部基于 `Arc`，`Clone` 成本很低。
 #[derive(Clone)]
 pub struct AppState {
     pub pool: PgPool,
+    pub public_base_url: String,
+    pub assets_path: PathBuf,
 }
 
 impl AppState {
-    pub fn new(pool: PgPool) -> Self {
-        Self { pool }
+    pub fn new(pool: PgPool, public_base_url: String, assets_path: PathBuf) -> Self {
+        Self {
+            pool,
+            public_base_url: public_base_url.trim_end_matches('/').to_string(),
+            assets_path,
+        }
     }
 }
 
-/// 兼容既有 service 层命名。
 pub type PgQuery = AppState;
+
+pub struct DbService;

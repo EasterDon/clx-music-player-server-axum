@@ -1,5 +1,6 @@
 use clx_music_player_server::{connect_db, create_app};
 use dotenvy::dotenv;
+use std::path::PathBuf;
 use tokio::net::TcpListener;
 
 #[tokio::main]
@@ -11,8 +12,13 @@ async fn main() {
         .parse::<u16>()
         .expect("请确保.env文件中的PORT为合法端口号");
     let database_url = std::env::var("DATABASE_URL").expect("请在.env文件中设置数据库地址");
+    let public_base_url =
+        std::env::var("PUBLIC_BASE_URL").expect("请在.env文件中设置 PUBLIC_BASE_URL");
+    let assets_path = PathBuf::from(
+        std::env::var("ASSETS_PATH").expect("请在.env文件中设置 ASSETS_PATH"),
+    );
 
-    let state = connect_db(&database_url)
+    let state = connect_db(&database_url, public_base_url, assets_path)
         .await
         .expect("数据库连接池创建失败");
 

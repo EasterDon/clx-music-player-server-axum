@@ -10,12 +10,22 @@ PORT=3000
 
 # 数据库连接字符串
 DATABASE_URL=postgres://username:password@localhost:5432/database_name
+
+# 对外 origin，用于拼绝对 mp3_url / cover_url
+PUBLIC_BASE_URL=https://example.com
+
+# 媒体与歌词目录（相对 cwd 或绝对路径）
+ASSETS_PATH=./assets/music
 ```
 
 **配置说明：**
 
 - `PORT`: 服务器端口号，可改为您喜欢的端口
 - `DATABASE_URL`: 格式为 `postgres://用户名:密码@主机:端口/数据库名`
+- `PUBLIC_BASE_URL`: 对外站点 origin（无尾斜杠亦可），列表接口据此生成绝对媒体 URL
+- `ASSETS_PATH`: 媒体与歌词根目录，对外挂载为 `/clx/media`
+
+对外契约前缀为 `/clx`（如 `/clx/music`、`/clx/media/{id}/music.mp3`）。
 
 ## 开发建议
 
