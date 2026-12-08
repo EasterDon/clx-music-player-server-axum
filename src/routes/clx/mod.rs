@@ -1,8 +1,8 @@
 use crate::error::AppError;
-use crate::service::{AppState, DbService};
+use crate::service::{AppState, DbService, MusicListQuery};
 use axum::{
     Json, Router,
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::StatusCode,
     routing::get,
 };
@@ -17,10 +17,11 @@ struct ApiResponse<T> {
 
 async fn get_music_list(
     State(state): State<AppState>,
-) -> Result<Json<ApiResponse<Vec<crate::service::Music>>>, AppError> {
-    let songs = DbService::get_music_list(&state).await?;
+    Query(query): Query<MusicListQuery>,
+) -> Result<Json<ApiResponse<crate::service::MusicListPage>>, AppError> {
+    let page = DbService::get_music_list(&state, query).await?;
     Ok(Json(ApiResponse {
-        data: songs,
+        data: page,
         message: "获取音乐列表成功".to_string(),
     }))
 }

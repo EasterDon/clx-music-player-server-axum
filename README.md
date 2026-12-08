@@ -25,7 +25,7 @@ ASSETS_PATH=./assets/music
 - `PUBLIC_BASE_URL`: 对外站点 origin（无尾斜杠亦可），列表接口据此生成绝对媒体 URL
 - `ASSETS_PATH`: 媒体与歌词根目录，对外挂载为 `/clx/media`
 
-对外契约前缀为 `/clx`（如 `/clx/music`、`/clx/media/{id}/music.mp3`）。
+对外契约前缀为 `/clx`（如 `/clx/music?page&page_size&q`、`/clx/media/{id}/music.mp3`）。
 
 ## 开发建议
 
